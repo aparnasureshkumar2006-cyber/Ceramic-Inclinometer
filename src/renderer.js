@@ -130,6 +130,19 @@ function drawGoalCradle(ctx, state) {
   ctx.fill();
   ctx.globalAlpha = 1;
 
+  // Expanding firing-glaze resonance rings when vessel enters the kiln cradle
+  if (state.mode === 'won' && state.winFireTimer > 0) {
+    for (let i = 0; i < 3; i++) {
+      const phase = ((state.winFireTimer * 1.1 + i * 0.33) % 1);
+      const radius = 26 + phase * 92;
+      ctx.strokeStyle = `rgba(255, 224, 148, ${((1 - phase) * 0.65).toFixed(2)})`;
+      ctx.lineWidth = 3 * (1 - phase) + 0.8;
+      ctx.beginPath();
+      ctx.arc(0, -6, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
   // Stoneware pedestal shelf
   ctx.fillStyle = PALETTE.stonewareMid;
   drawRoundRect(ctx, -50, 26, 100, 12, 4);

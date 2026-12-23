@@ -280,10 +280,11 @@ function applyBumperImpact(state, node, side, hooks = {}) {
   else node.bumperFlashLeft = 1;
 
   if (impactSpeed > PHYSICS.hardImpactSpeed * 0.55) {
-    const dmg = clamp(((impactSpeed - 95) / 145) * 18, 4, 24);
+    const dmg = clamp(((impactSpeed - 95) / 145) * 22, 5, 28);
     v.integrity = clamp(v.integrity - dmg, 0, 100);
     v.impactFlash = 0.85;
-    state.shakeIntensity = Math.max(state.shakeIntensity, clamp(impactSpeed / 48, 2, 7.5));
+    state.shakeIntensity = Math.max(state.shakeIntensity, clamp(impactSpeed / 44, 2.5, 8.5));
+    state.hitstopTimer = Math.max(state.hitstopTimer, impactSpeed > 180 ? 0.045 : 0.02);
     emitGlazeSparks(state, v.x, v.y, 9, '#f1d07b');
     hooks.onBumperImpact?.(clamp(impactSpeed / 260, 0.25, 1));
 
