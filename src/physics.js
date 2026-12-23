@@ -103,3 +103,92 @@ export function updatePlumbBobsAndMeniscus(state, dt, hooks = {}) {
   state.plumbDeflection = deflectionSum / count;
   state.glazeBalance = clamp((balanceSum / count) * 100, 0, 100);
 }
+
+/**
+ * Triggers a ceramic shatter lose event with shard bursts and camera kick.
+ */
+export function shatterVessel(state, reason, hooks = {}) {
+  const v = state.vessel;
+  if (v.mode === 'shattered' || state.mode !== 'playing') return;
+  v.mode = 'shattered';
+  v.integrity = 0;
+  state.mode = 'lost';
+  state.loseReason = reason;
+  state.shakeIntensity = 12;
+  state.hitstopTimer = 0.09;
+  emitShatterShards(state, v.x, v.y - 12, 30);
+  hooks.onShatter?.(reason);
+}
+
+/**
+ * Steps the ceramic vessel's rolling/sliding dynamics, stabilizer brake,
+ * and tipping-over torque along the active inclinometer beam.
+ */
+export function updateVesselOnBeam(state, input, dt, hooks = {}) {
+  const v = state.vessel;
+  const node = state.nodes[v.nodeId];
+  if (!node) return;
+
+  // Brake handling (Space): damps speed and tip wobble, consumes heat/focus reserve
+  const wantsBrake = Boolean(input.brake) && v.brakeCharge > 3;
+  v.braking = wantsBrake && Math.abs(v.localSpeed) > 6 || (wantsBrake && Math.abs(v.tipAngle) > 0.08);
+  if (wantsBrake) {
+    v.brakeCharge = clamp(v.brakeCharge - PHYSICS.brakeDrainRate * dt, 0, 100);
+  } else {
+    v.brakeCharge = clamp(v.brakeCharge + PHYSICS.brakeRegenRate * dt, 0, 100);
+  }
+
+  // Tangential gravity + plumb-bob micro sway influence
+  const prevSpeed = v.localSpeed;
+  const slopeAccel = PHYSICS.gravity * Math.sin(node.angle);
+  const plumbFeedback = Math.sin(node.plumbAngle) * 26;
+  const dragCoeff = wantsBrake ? PHYSICS.brakeFriction : PHYSICS.rollingFriction;
+  const netAccel = slopeAccel + plumbFeedback - v.localSpeed * dragCoeff;
+
+  v.localSpeed = clamp(v.localSpeed + netAccel * dt, -PHYSICS.maxSpeed, PHYSICS.maxSpeed);
+  if (Math.abs(v.localSpeed) < 3.5 && Math.abs(slopeAccel) < 16) {
+    v.localSpeed = 0;
+  }
+
+  const prevLocalX = v.localX;
+  v.localX += v.localSpeed * dt;
+  const accel = (v.localSpeed - prevSpeed) / Math.max(dt, 1e-4);
+
+  // Subtle clay dust puff when sliding fast or braking hard
+  if ((Math.abs(v.localSpeed) > 155 || (wantsBrake && Math.abs(v.localSpeed) > 45)) && Math.random() < dt * 16) {
+    emitClayDust(state, v.x, v.y + 4, -Math.sign(v.localSpeed), 1);
+  }
+
+  // Tipping angle dynamics: driven by steep slope, sudden acceleration, and plumb wobble
+  const tipDrive =
+    PHYSICS.tipGravity * Math.sin(v.tipAngle) +
+    node.angle * PHYSICS.tipBeamCoupling * 5.2 -
+    accel * PHYSICS.tipSpeedAccelCoupling +
+    Math.sin(node.plumbAngle) * 0.65;
+  const tipDamp = -(wantsBrake ? PHYSICS.tipDamping * 1.9 : PHYSICS.tipDamping) * v.tipVel;
+  v.tipVel += (tipDrive + tipDamp) * dt;
+  v.tipAngle += v.tipVel * dt;
+
+  // Record max tip excursion for telemetry / rank grading
+  if (Math.abs(v.tipAngle) > state.maxTipAngle) {
+    state.maxTipAngle = Math.abs(v.tipAngle);
+  }
+
+  // Sync world sprite position above the beam surface
+  const worldPos = beamPointToWorld(node, v.localX, -node.thickness * 0.5);
+  v.x = worldPos.x;
+  v.y = worldPos.y;
+  v.vx = v.localSpeed * Math.cos(node.angle);
+  v.vy = v.localSpeed * Math.sin(node.angle);
+  v.worldAngle = node.angle + v.tipAngle;
+
+  // Exceeding critical tip angle tips the amphora over and shatters it
+  if (Math.abs(v.tipAngle) >= PHYSICS.tipCriticalAngle) {
+    shatterVessel(state, 'The ceramic load tipped beyond the safe kiln-glaze margin and shattered.', hooks);
+    return;
+  }
+
+  // Check end-of-beam transfer gates or bumpers (delegated next step)
+  handleBeamBoundary(state, node, prevLocalX, dt, hooks);
+}
+
