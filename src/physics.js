@@ -151,7 +151,8 @@ export function updateVesselOnBeam(state, input, dt, hooks = {}) {
   }
 
   const prevLocalX = v.localX;
-  v.localX += v.localSpeed * dt;
+  const maxStep = Math.max(12, node.halfLen * 0.22);
+  v.localX += clamp(v.localSpeed * dt, -maxStep, maxStep);
   const accel = (v.localSpeed - prevSpeed) / Math.max(dt, 1e-4);
 
   // Subtle clay dust puff when sliding fast or braking hard
@@ -197,18 +198,24 @@ export function updateVesselOnBeam(state, input, dt, hooks = {}) {
  * Evaluates ceramic sled collisions with beam bumpers, switchback transfer gates,
  * and kiln firing cradle entry.
  */
-function handleBeamBoundary(state, node, _prevLocalX, _dt, hooks = {}) {
+function handleBeamBoundary(state, node, prevLocalX, _dt, hooks = {}) {
   const v = state.vessel;
   const edgeLimit = node.halfLen - PHYSICS.vesselHalfWidth * 0.72;
   const gate = node.transferGate;
 
   // Check exit gate direction first (smooth switchback or kiln goal entry)
   if (gate) {
-    const exitingRight = node.exitDir === 'right' && v.localX >= edgeLimit && v.localSpeed > 18;
-    const exitingLeft = node.exitDir === 'left' && v.localX <= -edgeLimit && v.localSpeed < -18;
+    const crossedRight =
+      node.exitDir === 'right' && (v.localX >= edgeLimit || (prevLocalX < edgeLimit && v.localX >= edgeLimit - 2)) && v.localSpeed > 18;
+    const crossedLeft =
+      node.exitDir === 'left' && (v.localX <= -edgeLimit || (prevLocalX > -edgeLimit && v.localX <= -edgeLimit + 2)) && v.localSpeed < -18;
 
-    if (exitingRight || exitingLeft) {
+    if (crossedRight || crossedLeft) {
       if (node.alignedWithTarget) {
+        if (Math.abs(v.tipAngle) >= PHYSICS.tipWarningAngle * 1.15) {
+          shatterVessel(state, 'The amphora tipped sideways while entering the switchback chute.', hooks);
+          return;
+        }
         if (gate.isGoal) {
           // Glide cleanly into the goal kiln cradle
           v.mode = 'freefall';
@@ -243,7 +250,7 @@ function handleBeamBoundary(state, node, _prevLocalX, _dt, hooks = {}) {
         }
       } else {
         // Misaligned exit lip: vessel slams into kiln stone stop & bounces back
-        applyBumperImpact(state, node, exitingRight ? 'right' : 'left', hooks);
+        applyBumperImpact(state, node, crossedRight ? 'right' : 'left', hooks);
         return;
       }
     }
