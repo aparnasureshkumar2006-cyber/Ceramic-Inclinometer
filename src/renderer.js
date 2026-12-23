@@ -268,6 +268,24 @@ function drawInclinometerBeam(ctx, node, isActive, state) {
   drawBumper(-node.halfLen + 2, leftIsExit, node.bumperFlashLeft);
   drawBumper(node.halfLen - 2, rightIsExit, node.bumperFlashRight);
 
+  // Direction alignment chevron on the switchback exit lip
+  if (leftIsExit || rightIsExit) {
+    const dir = rightIsExit ? 1 : -1;
+    const chevX = dir * (node.halfLen - 24);
+    const pulse = 0.55 + 0.45 * Math.sin(state.ambientPhase * 6.5);
+    ctx.strokeStyle = node.alignedWithTarget
+      ? `rgba(116, 210, 153, ${(0.72 + pulse * 0.28).toFixed(2)})`
+      : `rgba(246, 184, 76, ${(0.45 + pulse * 0.35).toFixed(2)})`;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(chevX - dir * 7, -6);
+    ctx.lineTo(chevX + dir * 3, 0);
+    ctx.lineTo(chevX - dir * 7, 6);
+    ctx.stroke();
+  }
+
   ctx.restore(); // exit beam rotation
 
   // Brass fulcrum hub pin
@@ -324,6 +342,70 @@ function drawDecorativeWalls(ctx, state) {
   }
 }
 
+function drawThermalCracks(ctx, state, overSpotlight = false) {
+  if (!state.hasThermalCracks || state.cracks.length === 0) return;
+
+  for (const crack of state.cracks) {
+    if (crack.state === 'dormant' && crack.intensity < 0.04) continue;
+    if (overSpotlight && crack.state !== 'active' && crack.state !== 'telegraph') continue;
+
+    const pts = crack.points;
+    const drawCount = Math.max(2, Math.floor(pts.length * crack.progress));
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const alphaBase = overSpotlight
+      ? crack.state === 'active'
+        ? 0.58 * crack.intensity
+        : 0.28 * crack.intensity
+      : 0.95 * crack.intensity;
+
+    const strokePoly = (arr, maxCount) => {
+      ctx.beginPath();
+      ctx.moveTo(arr[0].x, arr[0].y);
+      for (let i = 1; i < Math.min(arr.length, maxCount); i++) {
+        ctx.lineTo(arr[i].x, arr[i].y);
+      }
+      ctx.stroke();
+    };
+
+    // Scorch halo
+    ctx.strokeStyle =
+      crack.state === 'active'
+        ? `rgba(255, 86, 22, ${(alphaBase * 0.42).toFixed(2)})`
+        : `rgba(232, 138, 42, ${(alphaBase * 0.28).toFixed(2)})`;
+    ctx.lineWidth = crack.state === 'active' ? 18 : 10;
+    strokePoly(pts, drawCount);
+
+    // Outer fissure ember rim
+    ctx.strokeStyle =
+      crack.state === 'active'
+        ? `rgba(255, 118, 34, ${alphaBase.toFixed(2)})`
+        : `rgba(246, 178, 72, ${(alphaBase * 0.85).toFixed(2)})`;
+    ctx.lineWidth = crack.state === 'active' ? 6.5 : 3.2;
+    if (crack.state === 'telegraph') {
+      ctx.setLineDash([7, 7]);
+    }
+    strokePoly(pts, drawCount);
+
+    // Branch fissure
+    if (drawCount >= Math.floor(pts.length * 0.5) && crack.branchPoints.length >= 2) {
+      ctx.lineWidth = crack.state === 'active' ? 3.4 : 1.8;
+      strokePoly(crack.branchPoints, crack.branchPoints.length);
+    }
+
+    // Blazing white-gold fissure core
+    ctx.setLineDash([]);
+    ctx.strokeStyle = `rgba(255, 245, 210, ${(alphaBase * (crack.state === 'active' ? 0.98 : 0.6)).toFixed(2)})`;
+    ctx.lineWidth = crack.state === 'active' ? 2.4 : 1.1;
+    strokePoly(pts, drawCount);
+
+    ctx.restore();
+  }
+}
+
 export function renderScene(ctx, state) {
   ctx.save();
 
@@ -335,6 +417,7 @@ export function renderScene(ctx, state) {
   }
 
   drawKilnBackdrop(ctx, state);
+  drawThermalCracks(ctx, state, false);
   drawCouplingRods(ctx, state);
   drawSwitchbackChutes(ctx, state);
   drawDecorativeWalls(ctx, state);
@@ -348,6 +431,8 @@ export function renderScene(ctx, state) {
   drawCeramicVessel(ctx, state);
   drawParticles(ctx, state);
   drawSpotlightOverlay(ctx, state);
+  // Let incandescent thermal fissures shimmer faintly through the smoke veil
+  drawThermalCracks(ctx, state, true);
 
   // Subtle kiln-frame inner vignette
   const vig = ctx.createRadialGradient(WORLD.width / 2, WORLD.height / 2, 410, WORLD.width / 2, WORLD.height / 2, 760);
