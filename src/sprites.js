@@ -1,5 +1,5 @@
-import { PALETTE, WORLD } from './config.js';
-import { seededNoise } from './math.js';
+import { PALETTE, PHYSICS, WORLD } from './config.js';
+import { clamp, seededNoise } from './math.js';
 
 let backdropCache = null;
 
@@ -124,4 +124,225 @@ export function drawKilnBackdrop(ctx, state) {
     ctx.fillStyle = dangerGrad;
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
   }
+}
+
+/**
+ * Draws the brass plumb-bob hanging from a braided linen cord beneath each node pivot.
+ */
+export function drawPlumbBob(ctx, node, isActive) {
+  const len = PHYSICS.plumbLength;
+  const anchorX = node.x;
+  const anchorY = node.y + node.thickness * 0.42;
+  // Plumb-bob swings smoothly in world space
+  const bobAngle = node.plumbAngle;
+  const bobX = anchorX + Math.sin(bobAngle) * len;
+  const bobY = anchorY + Math.cos(bobAngle) * len;
+
+  ctx.save();
+
+  // Reference vertical plumb-line ghost
+  ctx.strokeStyle = 'rgba(241, 208, 123, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  ctx.moveTo(anchorX, anchorY);
+  ctx.lineTo(anchorX, anchorY + len + 10);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Braided linen cord
+  ctx.strokeStyle = isActive ? '#e9d2aa' : '#b79c73';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(anchorX, anchorY);
+  ctx.lineTo(bobX, bobY);
+  ctx.stroke();
+
+  // Swing motion glow arc when deflecting hard
+  const absDeflect = Math.abs(bobAngle);
+  if (absDeflect > 0.1) {
+    ctx.strokeStyle = absDeflect > 0.38 ? 'rgba(239, 83, 64, 0.45)' : 'rgba(246, 184, 76, 0.32)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(anchorX, anchorY, len, Math.PI / 2, Math.PI / 2 - bobAngle, bobAngle > 0);
+    ctx.stroke();
+  }
+
+  // Spun brass teardrop bob
+  ctx.translate(bobX, bobY);
+  ctx.rotate(-bobAngle);
+
+  const bobGrad = ctx.createLinearGradient(-8, -6, 8, 14);
+  bobGrad.addColorStop(0, PALETTE.brassBright);
+  bobGrad.addColorStop(0.55, PALETTE.brassMid);
+  bobGrad.addColorStop(1, PALETTE.brassDark);
+  ctx.fillStyle = bobGrad;
+
+  ctx.beginPath();
+  ctx.moveTo(0, -6);
+  ctx.quadraticCurveTo(9, 2, 7, 9);
+  ctx.quadraticCurveTo(3, 14, 0, 17); // pointed plumb tip
+  ctx.quadraticCurveTo(-3, 14, -7, 9);
+  ctx.quadraticCurveTo(-9, 2, 0, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#2a180d';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Specular brass highlight
+  ctx.fillStyle = 'rgba(255, 248, 224, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(-2.5, 4, 2, 4.5, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ * Draws the fragile celadon-and-cobalt glazed amphora strapped to a brass kiln sled.
+ */
+export function drawCeramicVessel(ctx, state) {
+  const v = state.vessel;
+  if (v.mode === 'shattered') return;
+
+  const tipRatio = clamp(Math.abs(v.tipAngle) / PHYSICS.tipCriticalAngle, 0, 1);
+  const integrityRatio = clamp(v.integrity / 100, 0, 1);
+
+  ctx.save();
+  ctx.translate(v.x, v.y);
+  ctx.rotate(v.worldAngle);
+
+  // Brake clamp golden aura when Space stabilizer is held
+  if (v.braking) {
+    const bGlow = ctx.createRadialGradient(0, -10, 8, 0, -10, 38);
+    bGlow.addColorStop(0, 'rgba(150, 197, 186, 0.42)');
+    bGlow.addColorStop(1, 'rgba(150, 197, 186, 0)');
+    ctx.fillStyle = bGlow;
+    ctx.beginPath();
+    ctx.arc(0, -10, 38, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Danger tip warning halo when rocking near critical angle
+  if (tipRatio > 0.52) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(239, 83, 64, ${((tipRatio - 0.5) * 1.4).toFixed(2)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -22, 32, -Math.PI * 0.9, -Math.PI * 0.1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Brass kiln sled casters resting directly on the glazed beam
+  ctx.fillStyle = '#2d1c12';
+  ctx.strokeStyle = PALETTE.brassMid;
+  ctx.lineWidth = 1.6;
+  for (const cx of [-13, 13]) {
+    ctx.beginPath();
+    ctx.arc(cx, -3, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Strapped timber & brass cradle tray
+  ctx.fillStyle = '#68442a';
+  ctx.strokeStyle = PALETTE.brassBright;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(-21, -12, 42, 7, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Celadon-glazed ceramic amphora vessel silhouette
+  const vaseGrad = ctx.createLinearGradient(-15, -42, 16, -8);
+  vaseGrad.addColorStop(0, v.scorchFlash > 0.15 ? '#ffb982' : '#c9e6de');
+  vaseGrad.addColorStop(0.35, v.scorchFlash > 0.15 ? '#e86a32' : PALETTE.celadonBright);
+  vaseGrad.addColorStop(0.75, PALETTE.celadonGlaze);
+  vaseGrad.addColorStop(1, PALETTE.celadonDeep);
+
+  ctx.fillStyle = vaseGrad;
+  ctx.beginPath();
+  ctx.moveTo(-9, -11); // foot
+  ctx.bezierCurveTo(-18, -19, -17, -33, -7, -38); // left belly
+  ctx.lineTo(-9, -45); // left neck rim
+  ctx.lineTo(9, -45); // right neck rim
+  ctx.lineTo(7, -38); // right neck
+  ctx.bezierCurveTo(17, -33, 18, -19, 9, -11); // right belly
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = v.impactFlash > 0.2 ? '#fff4da' : '#1b312d';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Decorative cobalt glaze wax-resist band around the amphora belly
+  ctx.fillStyle = PALETTE.cobaltAccent;
+  ctx.globalAlpha = 0.78;
+  ctx.beginPath();
+  ctx.ellipse(0, -25, 13.5, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Delicate twin kiln handles
+  ctx.strokeStyle = PALETTE.stonewareLight;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(-11, -33, 5, Math.PI * 0.65, Math.PI * 1.55);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(11, -33, 5, -Math.PI * 0.55, Math.PI * 0.35);
+  ctx.stroke();
+
+  // Clay rim highlight
+  ctx.fillStyle = PALETTE.stonewareLight;
+  ctx.beginPath();
+  ctx.roundRect(-10.5, -47, 21, 4, 2);
+  ctx.fill();
+
+  // Specular kiln sheen
+  ctx.fillStyle = 'rgba(255, 250, 232, 0.52)';
+  ctx.beginPath();
+  ctx.ellipse(-5.5, -28, 2.5, 7, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Leather/brass strap holding vessel into cradle
+  ctx.strokeStyle = PALETTE.brassBright;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-14, -12);
+  ctx.lineTo(-10, -17);
+  ctx.lineTo(10, -17);
+  ctx.lineTo(14, -12);
+  ctx.stroke();
+
+  // Visible hairline craze cracks when vessel integrity drops below 75%
+  if (integrityRatio < 0.75) {
+    ctx.strokeStyle = integrityRatio < 0.35 ? '#ffae5c' : 'rgba(24, 14, 10, 0.75)';
+    ctx.lineWidth = integrityRatio < 0.35 ? 1.5 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-2, -37);
+    ctx.lineTo(3, -30);
+    ctx.lineTo(-1, -24);
+    if (integrityRatio < 0.45) {
+      ctx.lineTo(5, -18);
+      ctx.moveTo(3, -30);
+      ctx.lineTo(-7, -28);
+    }
+    ctx.stroke();
+  }
+
+  // Soft white-gold victory shimmer inside goal kiln
+  if (v.mode === 'goal') {
+    const winGlow = ctx.createRadialGradient(0, -28, 4, 0, -28, 42);
+    winGlow.addColorStop(0, 'rgba(255, 240, 186, 0.65)');
+    winGlow.addColorStop(1, 'rgba(255, 190, 90, 0)');
+    ctx.fillStyle = winGlow;
+    ctx.beginPath();
+    ctx.arc(0, -28, 42, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
 }

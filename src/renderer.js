@@ -1,6 +1,6 @@
 import { PALETTE, PHYSICS, WORLD } from './config.js';
 import { clamp, radToDeg } from './math.js';
-import { drawKilnBackdrop } from './sprites.js';
+import { drawCeramicVessel, drawKilnBackdrop, drawPlumbBob } from './sprites.js';
 import { drawParticles } from './particles.js';
 import { drawSpotlightOverlay } from './spotlight.js';
 
@@ -341,9 +341,11 @@ export function renderScene(ctx, state) {
   drawGoalCradle(ctx, state);
 
   for (const node of state.nodes) {
+    drawPlumbBob(ctx, node, node.id === state.activeNodeIndex);
     drawInclinometerBeam(ctx, node, node.id === state.activeNodeIndex, state);
   }
 
+  drawCeramicVessel(ctx, state);
   drawParticles(ctx, state);
   drawSpotlightOverlay(ctx, state);
 
