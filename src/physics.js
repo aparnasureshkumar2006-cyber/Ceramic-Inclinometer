@@ -160,14 +160,17 @@ export function updateVesselOnBeam(state, input, dt, hooks = {}) {
     emitClayDust(state, v.x, v.y + 4, -Math.sign(v.localSpeed), 1);
   }
 
-  // Tipping angle dynamics: cradle restores at small angles, steep slopes & jolts push toward tip
-  const restoreTorque = -11.2 * Math.sin(v.tipAngle) + 3.8 * Math.sin(v.tipAngle) * Math.abs(Math.sin(v.tipAngle));
+  // Tipping angle dynamics: cradle restores at gentle slopes, steep grades & jolts threaten a tip-over
+  const absAngle = Math.abs(node.angle);
+  const steepPenalty = Math.max(0, absAngle - 0.21) * 14.5 * Math.sign(node.angle);
+  const restoreTorque = -8.8 * Math.sin(v.tipAngle) + 4.4 * Math.sin(v.tipAngle) * Math.abs(Math.sin(v.tipAngle));
   const tipDrive =
     restoreTorque +
-    node.angle * PHYSICS.tipBeamCoupling * 4.4 +
-    accel * PHYSICS.tipSpeedAccelCoupling * 0.62 +
-    Math.sin(node.plumbAngle) * 1.15;
-  const tipDamp = -(wantsBrake ? PHYSICS.tipDamping * 2.0 : PHYSICS.tipDamping) * v.tipVel;
+    node.angle * PHYSICS.tipBeamCoupling * 5.6 +
+    steepPenalty +
+    accel * PHYSICS.tipSpeedAccelCoupling * 0.75 +
+    Math.sin(node.plumbAngle) * 1.65;
+  const tipDamp = -(wantsBrake ? PHYSICS.tipDamping * 2.1 : PHYSICS.tipDamping) * v.tipVel;
   v.tipVel += (tipDrive + tipDamp) * dt;
   v.tipAngle += v.tipVel * dt;
 

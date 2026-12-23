@@ -31,13 +31,13 @@ export const PHYSICS = {
   brakeRegenRate: 28, // % per second
   maxSpeed: 420,
   tipGravity: 7.4,
-  tipDamping: 3.8,
-  tipSpeedAccelCoupling: 0.0085,
-  tipBeamCoupling: 1.05,
-  tipWarningAngle: 0.44, // ~25 deg
-  tipCriticalAngle: 0.72, // ~41 deg -> tips and shatters
-  wallBounceRestitution: 0.36,
-  hardImpactSpeed: 195,
+  tipDamping: 2.95,
+  tipSpeedAccelCoupling: 0.015,
+  tipBeamCoupling: 1.65,
+  tipWarningAngle: 0.4, // ~23 deg
+  tipCriticalAngle: 0.66, // ~38 deg -> tips and shatters
+  wallBounceRestitution: 0.42,
+  hardImpactSpeed: 170,
   freefallGravity: 760,
   transferToleranceX: 74,
   transferToleranceY: 88,
@@ -46,15 +46,15 @@ export const PHYSICS = {
 };
 
 export const CRACKS = {
-  telegraphDuration: 1.9,
-  activeDuration: 3.2,
-  cooldownDuration: 2.2,
-  vesselDamagePerSec: 26,
-  vesselTipImpulse: 1.45,
-  vesselThermalSpike: 10,
-  ambientPressureRate: 1.95, // % per sec baseline in Level 2 (escalates slightly over time)
-  transferVentRelief: 11, // % relief when completing a switchback transfer
-  dangerThreshold: 78,
+  telegraphDuration: 1.75,
+  activeDuration: 3.4,
+  cooldownDuration: 2.0,
+  vesselDamagePerSec: 32,
+  vesselTipImpulse: 2.1,
+  vesselThermalSpike: 14,
+  ambientPressureRate: 3.1, // % per sec baseline in Level 2 (escalates over time)
+  transferVentRelief: 7.5, // % relief when completing a switchback transfer
+  dangerThreshold: 74,
 };
 
 export const PALETTE = {

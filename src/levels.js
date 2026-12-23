@@ -227,9 +227,9 @@ export const LEVELS = [
       originX: 640,
       originY: -22,
       startAngle: Math.PI / 2,
-      sweepAmplitude: 0.72,
-      sweepSpeed: 0.58,
-      coneHalfAngle: 0.36,
+      sweepAmplitude: 0.75,
+      sweepSpeed: 0.66,
+      coneHalfAngle: 0.33,
       coneRange: 930,
     },
     thermal: {
