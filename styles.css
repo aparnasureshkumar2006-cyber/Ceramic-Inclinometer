@@ -45,6 +45,7 @@ body {
   position: relative;
   width: min(100%, calc((100vh - 24px) * 16 / 9));
   aspect-ratio: 16 / 9;
+  container-type: inline-size;
   border-radius: 14px;
   overflow: hidden;
   background: #120b08;
@@ -115,6 +116,7 @@ body {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .mini-stat {
@@ -161,11 +163,13 @@ body {
 .meter-head {
   display: flex;
   justify-content: space-between;
+  gap: 6px;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: var(--text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   margin-bottom: 3px;
+  white-space: nowrap;
 }
 
 .meter-track {
@@ -666,18 +670,165 @@ kbd {
   border-color: rgba(150, 197, 186, 0.72);
 }
 
-@media (max-width: 860px) {
+/* Container-aware sizing inside the 16:9 stage frame */
+@container (max-width: 1020px) {
+  .hud-top {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+  .hud-group {
+    gap: 5px;
+  }
+  .level-badge {
+    padding: 3px 7px;
+  }
+  .badge-code {
+    font-size: 8px;
+  }
+  .badge-name {
+    font-size: 10px;
+  }
+  .mini-stat {
+    padding: 3px 6px;
+    min-width: 44px;
+  }
+  .stat-k {
+    font-size: 7.5px;
+    letter-spacing: 0.08em;
+  }
+  .stat-v {
+    font-size: 11px;
+  }
+  .timer-stat {
+    min-width: 62px;
+  }
+  .hud-center {
+    gap: 7px;
+    max-width: 310px;
+  }
+  .meter-block {
+    min-width: 66px;
+  }
+  .meter-head {
+    font-size: 7.5px;
+    letter-spacing: 0.03em;
+  }
+  .meter-track {
+    height: 6px;
+  }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .hud-bottom {
+    padding: 6px 10px;
+  }
+  .node-pill {
+    padding: 4px 7px;
+    gap: 5px;
+  }
+  .pill-key {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+  }
+  .pill-meta strong,
+  .pill-deg {
+    font-size: 9px;
+  }
   .control-chips {
     display: none;
   }
+  .hud-toast {
+    top: 48px;
+    font-size: 10.5px;
+    padding: 4px 10px;
+  }
+
+  /* Compact title & modal cards so everything fits inside short 16:9 frames */
+  .overlay {
+    padding: 10px;
+  }
+  .panel {
+    padding: 14px 18px;
+    border-radius: 12px;
+    max-height: 94%;
+    overflow-y: auto;
+  }
+  .title-panel {
+    width: min(600px, 95%);
+  }
+  .eyebrow {
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+  .game-title {
+    font-size: clamp(24px, 5.2cqw, 36px);
+  }
+  .tagline {
+    margin: 7px auto 11px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
   .level-cards {
-    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
   }
-  .meter-block {
-    min-width: 78px;
+  .level-card {
+    padding: 9px 11px;
+    gap: 2px;
   }
-  .hud-top {
-    padding: 8px 10px;
-    gap: 6px;
+  .level-card strong {
+    font-size: 13px;
+  }
+  .level-card small {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .card-best {
+    margin-top: 2px;
+    font-size: 9px;
+  }
+  .btn {
+    padding: 8px 18px;
+    font-size: 11.5px;
+  }
+  .title-controls {
+    margin-top: 10px;
+    gap: 8px;
+    font-size: 10px;
+  }
+  .modal-title {
+    font-size: 24px;
+    margin-bottom: 6px;
+  }
+  .modal-copy {
+    font-size: 11.5px;
+    margin-bottom: 12px;
+  }
+  .grade-badge-wrap {
+    padding: 4px 12px;
+    margin: 4px 0 10px;
+  }
+  .grade-badge {
+    font-size: 20px;
+  }
+  .result-grid {
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .result-cell {
+    padding: 7px;
+  }
+  .result-cell strong {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 860px) {
+  .control-chips {
+    display: none;
   }
 }

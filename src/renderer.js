@@ -351,16 +351,21 @@ function drawInclinometerBeam(ctx, node, isActive, state) {
     ctx.stroke();
   }
 
-  // Compact node label + live degree badge
+  // Compact node label + live degree badge mounted as an engraved brass side plate
   const deg = radToDeg(node.angle);
   const labelText = `${node.label}  ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
   ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(18, 11, 8, 0.72)';
-  drawRoundRect(ctx, -46, -node.thickness * 0.5 - 32, 92, 16, 4);
+  const plateX = node.exitDir === 'right' ? -node.halfLen + 48 : node.halfLen - 48;
+  const plateY = node.thickness * 0.5 + 16;
+  ctx.fillStyle = 'rgba(18, 11, 8, 0.78)';
+  drawRoundRect(ctx, plateX - 46, plateY - 11, 92, 16, 4);
   ctx.fill();
+  ctx.strokeStyle = isActive ? 'rgba(241, 208, 123, 0.45)' : 'rgba(184, 136, 54, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.fillStyle = isActive ? PALETTE.brassBright : PALETTE.textMuted;
-  ctx.fillText(labelText, 0, -node.thickness * 0.5 - 20);
+  ctx.fillText(labelText, plateX, plateY + 1);
 
   ctx.restore();
 }
