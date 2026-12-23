@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>G1570 · Ceramic Inclinometer</title>
+    <meta
+      name="description"
+      content="Master kiln-glaze inclinometers, balance brass plumb-bobs, and grade steep switchbacks before thermal crack lines overwhelm the pottery chamber."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <div id="stage-frame" class="stage-frame">
+        <canvas
+          id="game-canvas"
+          width="1280"
+          height="720"
+          aria-label="Ceramic Inclinometer game canvas"
+        ></canvas>
+
+        <!-- Active Gameplay HUD -->
+        <header id="hud-top" class="hud-top hidden" aria-live="polite">
+          <div class="hud-group hud-left">
+            <div class="level-badge">
+              <span class="badge-code">G1570</span>
+              <span id="hud-level-label" class="badge-name">CHAMBER I</span>
+            </div>
+            <div class="mini-stat">
+              <span class="stat-k">NODE</span>
+              <span id="hud-active-node" class="stat-v">1 / 2</span>
+            </div>
+            <div class="mini-stat">
+              <span class="stat-k">SWBK</span>
+              <span id="hud-switchbacks" class="stat-v">0 / 1</span>
+            </div>
+          </div>
+
+          <div class="hud-group hud-center">
+            <div class="meter-block">
+              <div class="meter-head">
+                <span>INTEGRITY</span>
+                <span id="hud-integrity-val">100%</span>
+              </div>
+              <div class="meter-track">
+                <div id="hud-integrity-fill" class="meter-fill integrity"></div>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-head">
+                <span>MENISCUS</span>
+                <span id="hud-balance-val">100%</span>
+              </div>
+              <div class="meter-track">
+                <div id="hud-balance-fill" class="meter-fill balance"></div>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-head">
+                <span>THERMAL CRACKS</span>
+                <span id="hud-thermal-val">CALM</span>
+              </div>
+              <div class="meter-track">
+                <div id="hud-thermal-fill" class="meter-fill thermal"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-group hud-right">
+            <div class="mini-stat brake-stat" title="Stabilizer Brake Reserve (Hold Space)">
+              <span class="stat-k">BRAKE</span>
+              <span id="hud-brake-val" class="stat-v">100%</span>
+            </div>
+            <div class="mini-stat timer-stat">
+              <span class="stat-k">TIME</span>
+              <span id="hud-timer" class="stat-v">00:00.0</span>
+            </div>
+            <button id="btn-mute" class="icon-btn" type="button" title="Mute / Unmute (M)" aria-label="Toggle audio">
+              <span id="icon-mute">🔊</span>
+            </button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause game">
+              ❚❚
+            </button>
+            <button id="btn-restart" class="icon-btn" type="button" title="Instant Restart (R)" aria-label="Restart level">
+              ↻
+            </button>
+          </div>
+        </header>
+
+        <!-- Dynamic Status Toast -->
+        <div id="hud-toast" class="hud-toast hidden" aria-live="polite"></div>
+
+        <!-- Bottom Node Selector & Control Bar -->
+        <footer id="hud-bottom" class="hud-bottom hidden">
+          <div id="node-strip" class="node-strip" role="group" aria-label="Inclinometer nodes"></div>
+          <div class="control-chips">
+            <span class="chip"><kbd>A</kbd><kbd>D</kbd> Tilt</span>
+            <span class="chip"><kbd>W</kbd><kbd>S</kbd> / <kbd>1-4</kbd> Node</span>
+            <span class="chip"><kbd>Space</kbd> Brake</span>
+            <span class="chip"><kbd>Drag</kbd> Grade</span>
+            <span class="chip"><kbd>R</kbd> Reset</span>
+          </div>
+        </footer>
+
+        <!-- Title Overlay -->
+        <section id="overlay-title" class="overlay overlay-title">
+          <div class="panel title-panel">
+            <p class="eyebrow">G1570 · HARD · ACTION-PUZZLE</p>
+            <h1 class="game-title">CERAMIC<br />INCLINOMETER</h1>
+            <p class="tagline">
+              Balance brass plumb-bobs across kiln-glaze assemblies and grade steep switchbacks before thermal crack lines overwhelm the vault.
+            </p>
+
+            <div class="level-cards">
+              <button id="select-level-0" class="level-card active" type="button" data-level="0">
+                <span class="card-tag">LEVEL 1 · INTRO</span>
+                <strong>Two-Node Chamber</strong>
+                <small>2 inclinometer nodes · Full glow · No active cracks</small>
+                <span id="best-time-0" class="card-best">BEST: —</span>
+              </button>
+              <button id="select-level-1" class="level-card" type="button" data-level="1">
+                <span class="card-tag card-tag-hard">LEVEL 2 · HARD</span>
+                <strong>Pyrometer Vault</strong>
+                <small>4 nodes · Rotating spotlight · Active thermal cracks</small>
+                <span id="best-time-1" class="card-best">BEST: —</span>
+              </button>
+            </div>
+
+            <div class="title-actions">
+              <button id="btn-play" class="btn btn-primary" type="button">ENTER KILN</button>
+            </div>
+
+            <div class="title-controls">
+              <span><kbd>A</kbd>/<kbd>D</kbd> or Drag: Grade</span>
+              <span><kbd>W</kbd>/<kbd>S</kbd> or <kbd>1-4</kbd>: Node</span>
+              <span><kbd>Space</kbd>: Stabilize Brake</span>
+              <span><kbd>R</kbd>: Instant Restart</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section id="overlay-pause" class="overlay hidden">
+          <div class="panel modal-panel">
+            <p class="eyebrow">KILN DAMPED</p>
+            <h2 class="modal-title">PAUSED</h2>
+            <p class="modal-copy">Plumb-bobs held in suspension. Resume when your grip is steady.</p>
+            <div class="modal-actions">
+              <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+              <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART (R)</button>
+              <button id="btn-pause-menu" class="btn btn-ghost" type="button">CHAMBERS</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Victory Overlay -->
+        <section id="overlay-win" class="overlay hidden">
+          <div class="panel modal-panel win-panel">
+            <p id="win-eyebrow" class="eyebrow">GLAZE SET CLEANLY</p>
+            <h2 id="win-title" class="modal-title">CHAMBER CLEARED</h2>
+            <div class="grade-badge-wrap">
+              <span class="grade-label">RANK</span>
+              <span id="win-grade" class="grade-badge">A</span>
+            </div>
+            <div class="result-grid">
+              <div class="result-cell"><span>TIME</span><strong id="win-time">00:00.0</strong></div>
+              <div class="result-cell"><span>INTEGRITY</span><strong id="win-integrity">100%</strong></div>
+              <div class="result-cell"><span>MAX TIP</span><strong id="win-max-tip">0°</strong></div>
+              <div class="result-cell"><span>SCORE</span><strong id="win-score">0</strong></div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-next-level" class="btn btn-primary" type="button">NEXT CHAMBER</button>
+              <button id="btn-win-retry" class="btn btn-secondary" type="button">RUN AGAIN (R)</button>
+              <button id="btn-win-menu" class="btn btn-ghost" type="button">CHAMBERS</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lose Overlay -->
+        <section id="overlay-lose" class="overlay hidden">
+          <div class="panel modal-panel lose-panel">
+            <p id="lose-eyebrow" class="eyebrow">LOAD COMPROMISED</p>
+            <h2 id="lose-title" class="modal-title">VESSEL SHATTERED</h2>
+            <p id="lose-reason" class="modal-copy">The ceramic amphora tipped beyond the kiln-glaze recovery margin.</p>
+            <div class="result-grid">
+              <div class="result-cell"><span>TIME</span><strong id="lose-time">00:00.0</strong></div>
+              <div class="result-cell"><span>SWITCHBACKS</span><strong id="lose-swbk">0 / 1</strong></div>
+              <div class="result-cell"><span>MAX TIP</span><strong id="lose-max-tip">0°</strong></div>
+              <div class="result-cell"><span>THERMAL</span><strong id="lose-thermal">0%</strong></div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-lose-retry" class="btn btn-primary" type="button">RETRY CHAMBER (R)</button>
+              <button id="btn-lose-menu" class="btn btn-ghost" type="button">CHAMBERS</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
