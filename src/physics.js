@@ -1,5 +1,60 @@
-import { PHYSICS } from './config.js';
-import { clamp } from './math.js';
+import { CRACKS, PHYSICS, WORLD } from './config.js';
+import { beamPointToWorld, clamp, damp, distance } from './math.js';
+import { emitClayDust, emitGlazeSparks, emitShatterShards } from './particles.js';
+
+/**
+ * Applies keyboard / pointer grading controls to the active inclinometer node
+ * and propagates subtle spring coupling across linked ceramic assemblies.
+ */
+export function updateBeamGrading(state, input, dt, hooks = {}) {
+  const active = state.nodes[state.activeNodeIndex];
+  if (!active) return;
+
+  const tiltAxis = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const fineAxis = (input.fineRight ? 1 : 0) - (input.fineLeft ? 1 : 0);
+  const netAxis = tiltAxis + fineAxis * 0.45;
+
+  if (state.mode === 'playing') {
+    if (input.dragNodeId === active.id && typeof input.dragTargetAngle === 'number') {
+      active.targetAngle = clamp(input.dragTargetAngle, active.minAngle, active.maxAngle);
+    } else if (Math.abs(netAxis) > 0.001) {
+      const speed = Math.abs(tiltAxis) > 0 ? PHYSICS.beamTiltSpeed : PHYSICS.beamFineTiltSpeed;
+      active.targetAngle = clamp(active.targetAngle + netAxis * speed * dt, active.minAngle, active.maxAngle);
+    }
+  }
+
+  for (const node of state.nodes) {
+    const prevAngle = node.angle;
+
+    // Gentle counter-weight feedback from linked neighboring kiln node
+    if (state.mode === 'playing' && node.coupledTo !== null && node.id !== state.activeNodeIndex) {
+      const partner = state.nodes[node.coupledTo];
+      if (partner) {
+        const coupledPull = -partner.angle * node.coupledFactor * PHYSICS.couplingStrength;
+        node.targetAngle = clamp(node.targetAngle + coupledPull * dt, node.minAngle, node.maxAngle);
+      }
+    }
+
+    const nextAngle = damp(node.angle, node.targetAngle, PHYSICS.beamDamping, dt);
+    node.angularVel = (nextAngle - prevAngle) / Math.max(dt, 1e-4);
+    node.angle = nextAngle;
+
+    // Check whether this node's exit lip is graded cleanly for switchback/goal transfer
+    if (node.transferGate) {
+      node.alignedWithTarget =
+        node.angle >= node.transferGate.minAngle && node.angle <= node.transferGate.maxAngle;
+    } else {
+      node.alignedWithTarget = false;
+    }
+
+    node.bumperFlashLeft = Math.max(0, node.bumperFlashLeft - dt * 3.4);
+    node.bumperFlashRight = Math.max(0, node.bumperFlashRight - dt * 3.4);
+  }
+
+  if (state.mode === 'playing' && Math.abs(active.angularVel) > 0.14) {
+    hooks.onBeamGrade?.(clamp(Math.abs(active.angularVel) / 1.4, 0, 1));
+  }
+}
 
 /**
  * Updates each inclinometer node's physical brass plumb-bob pendulum
