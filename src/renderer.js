@@ -173,7 +173,23 @@ function drawInclinometerBeam(ctx, node, isActive, state) {
   ctx.arc(0, 0, arcR, Math.PI * 0.18, Math.PI * 0.82);
   ctx.stroke();
 
+  // Safe switchback target-angle arc band on the protractor
+  if (node.transferGate) {
+    const startA = Math.PI / 2 - node.transferGate.maxAngle;
+    const endA = Math.PI / 2 - node.transferGate.minAngle;
+    ctx.strokeStyle = node.alignedWithTarget
+      ? 'rgba(116, 210, 153, 0.72)'
+      : 'rgba(246, 184, 76, 0.42)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 0, arcR, startA, endA);
+    ctx.stroke();
+  }
+
   // Degree tick marks along bottom protractor arc
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = isActive ? 'rgba(241, 208, 123, 0.55)' : 'rgba(184, 136, 54, 0.24)';
   for (let i = -3; i <= 3; i++) {
     const a = Math.PI / 2 + i * 0.18;
     const r0 = i === 0 ? arcR - 7 : arcR - 4;
@@ -182,6 +198,17 @@ function drawInclinometerBeam(ctx, node, isActive, state) {
     ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
     ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
     ctx.stroke();
+  }
+
+  // Tiny center balance jewel that glows green when plumb-bob & meniscus align
+  const isBalanced = Math.abs(node.meniscusPos) < 0.16 && Math.abs(node.plumbAngle) < 0.14;
+  if (isBalanced) {
+    ctx.fillStyle = PALETTE.safe;
+    ctx.shadowColor = PALETTE.safe;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(0, arcR, 3.8, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 
